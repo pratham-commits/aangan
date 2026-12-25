@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export default function DemoPage() {
   return (
-    <div className="mx-auto max-w-[720px] px-6 py-16">
-      <p className="label-strip">Demo family — shared with permission</p>
+    <div className="mx-auto max-w-[720px] px-6 py-8">
+      <SiteHeader />
+      <p className="label-strip mt-10">Demo family — shared with permission</p>
       <h1 className="mt-4 font-display text-[40px] leading-tight">
         Nobody has told this story yet.
       </h1>

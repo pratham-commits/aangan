@@ -1,19 +1,10 @@
 import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export default function HomePage() {
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-8 md:px-8">
-      <header className="flex items-baseline justify-between border-b border-rule pb-4">
-        <p className="font-display text-[22px] italic">Aangan</p>
-        <nav className="flex gap-6 text-sm text-ink-2">
-          <Link href="/demo" className="text-indigo underline-offset-4 hover:underline">
-            Demo family
-          </Link>
-          <Link href="/login" className="text-indigo underline-offset-4 hover:underline">
-            Sign in
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="grid gap-12 py-16 md:grid-cols-12 md:gap-8">
         <section className="md:col-span-7">

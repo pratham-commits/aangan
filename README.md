@@ -10,15 +10,16 @@ The public URL is the Vercel deployment. This project does not use `aangan.app`.
 
 ## Status
 
-Day-one foundation: Next.js app, Sarvam wrappers, a playground that can make a real Sarvam call, and the public Supabase client.
+The Postgres schema is not applied. The database password did not authenticate, and it was not retried. Until those tables exist, recordings are kept in a private Supabase Storage bucket, written only with the server secret key. Each browser gets its own archive cookie. Nothing is shared across visitors.
 
 The demo family is not seeded. There are no consented family recordings yet, so `/demo` stays empty rather than showing invented transcripts.
 
-Database schema files are in `supabase/migrations`. Applying them needs a working database password. The password tried on 25 Dec 2026 did not authenticate.
-
 ## What it does
 
-- Interview path, story playback, Ask, and cross-language notes are specified and not finished yet
+- `/interview` — a live conversation. The interviewer uses a labelled Bulbul voice. Answers stay in the speaker's own recording.
+- `/stories` — plays those recordings with native and English subtitles. Empty until a real recording exists.
+- `/ask` — returns a matching recorded line, or says nobody has told that story yet. It does not invent an answer.
+- `/notes` — a voice note is transcribed, translated, and read in a labelled voice. The real recording stays available.
 - Playground at `/dev/playground` when `DEV_PLAYGROUND=1`
 - Sign-in shell at `/login` using a Supabase email link
 
@@ -68,7 +69,7 @@ Schema files are ready in `supabase/migrations`. Apply them only with a database
 
 ## What's next
 
-Elder interview, story pages with karaoke subtitles, Ask with real clips, and cross-language voice notes. A real consented recording is required before the demo family can be shown.
+Apply the SQL schema when a database password authenticates. Family accounts, a shared courtyard, and the seeded demo still need that schema and a real consented recording.
 
 ## Feedback
 
