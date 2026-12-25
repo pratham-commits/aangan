@@ -1,0 +1,8 @@
+# Local reference only. Hosted project ref: kvqmzzocuffyanafkodh
+project_id = "kvqmzzocuffyanafkodh"
+
+[api]
+enabled = true
+
+[db]
+major_version = 15
