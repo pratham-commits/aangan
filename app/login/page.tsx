@@ -1,13 +1,23 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
+import { safeNext } from "@/lib/auth/redirect";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const [nextPath, setNextPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setNextPath(safeNext(params.get("next")));
+    if (params.get("error") === "link") {
+      setStatus("That sign-in link did not work. Ask for a new one.");
+    }
+  }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -17,10 +27,11 @@ export default function LoginPage() {
     }
     setStatus("Sending a sign-in link.");
     const supabase = createClient();
-    const redirect = `${window.location.origin}/auth/callback`;
+    const callback = new URL("/auth/callback", window.location.origin);
+    if (nextPath) callback.searchParams.set("next", nextPath);
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: redirect },
+      options: { emailRedirectTo: callback.toString(), shouldCreateUser: true },
     });
     setStatus(error ? error.message : "Check your email for the sign-in link.");
   }
@@ -29,6 +40,9 @@ export default function LoginPage() {
     <div className="mx-auto max-w-[480px] px-6 py-16">
       <p className="label-strip">Sign in</p>
       <h1 className="mt-4 font-display text-[40px]">A link, not a password.</h1>
+      <p className="mt-4 text-ink-2">
+        Use the email your family will share. After the link, you can open the courtyard of real recordings. If the email opens localhost, add this site to the Supabase redirect list.
+      </p>
       <form onSubmit={onSubmit} className="mt-10">
         <label className="label-strip" htmlFor="email">
           Email

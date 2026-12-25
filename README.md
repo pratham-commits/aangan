@@ -10,7 +10,11 @@ The public URL is the Vercel deployment. This project does not use `aangan.app`.
 
 ## Status
 
-Migrations `0001`–`0007` are applied. Families, sessions, turns, stories, note threads, and notes are stored in Postgres. Audio bytes stay in the private `audio` storage bucket. The server uses the secret key and scopes every query to the household cookie for that browser. A household row is created only when a conversation or a note is saved. No stories, notes, or transcripts are inserted in advance.
+Migrations `0001`–`0007` are applied. Families, sessions, turns, stories, note threads, and notes are stored in Postgres. Audio bytes stay in the private `audio` storage bucket. The server uses the secret key and scopes every query to the signed-in family, or to the household cookie for a browser that has not signed in. A household row is created only when a conversation or a note is saved. No stories, notes, or transcripts are inserted in advance.
+
+Family members sign in with an email magic link at `/login`. After the link, a new account names the family at `/new`. The courtyard at `/f/{id}` lists only real saved stories. An invite link `/join/{code}` lets another signed-in person join that same family and see those stories.
+
+Live magic links currently fall back to `http://localhost:3000`, because that is the Supabase Site URL and the production callback is not on the redirect allow list. In the Supabase dashboard, open Authentication → URL Configuration. Set Site URL to `https://aangan-flame-beta.vercel.app`. Add these Redirect URLs: `https://aangan-flame-beta.vercel.app/auth/callback`, `https://aangan-flame-beta.vercel.app/**`, and `http://localhost:3000/**`. Local magic links already redirect to `http://localhost:3000/auth/callback`.
 
 The demo family is not seeded. There are no consented family recordings yet, so `/demo` stays empty rather than showing invented transcripts.
 
@@ -21,7 +25,10 @@ The demo family is not seeded. There are no consented family recordings yet, so 
 - `/ask` — returns a matching recorded line, or says nobody has told that story yet. It does not invent an answer.
 - `/notes` — a voice note is transcribed, translated, and read in a labelled voice. The real recording stays available.
 - Playground at `/dev/playground` when `DEV_PLAYGROUND=1`
-- Sign-in shell at `/login` using a Supabase email link
+- `/login` — email magic link
+- `/new` — name the family after sign-in
+- `/f/{id}` — shared courtyard of real saved stories
+- `/join/{code}` — join that family
 
 ## Where Sarvam is used
 
@@ -69,7 +76,7 @@ Schema files live in `supabase/migrations` and are already applied on the projec
 
 ## What's next
 
-Family sign-in and a shared courtyard still need accounts. The demo stays empty until a real consented recording exists.
+The demo stays empty until a real consented recording exists. Live email links need the Supabase redirect URLs above before a judge can finish sign-in on the deployed site.
 
 ## Feedback
 

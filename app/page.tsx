@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
+import { currentUser, familyIdForUser } from "@/lib/archive/family";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const user = await currentUser();
+  const familyId = user ? await familyIdForUser(user.id) : null;
+  const startHref = familyId ? `/f/${familyId}` : user ? "/new" : "/login";
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-8 md:px-8">
       <SiteHeader />
@@ -18,10 +24,10 @@ export default function HomePage() {
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-4">
             <Link
-              href="/login"
+              href={startHref}
               className="inline-flex h-12 items-center bg-sindoor px-5 text-[15px] font-medium text-[#fff8f0]"
             >
-              Start your family&apos;s Aangan
+              {familyId ? "Open the courtyard" : "Start your family's Aangan"}
             </Link>
             <Link href="/demo" className="text-indigo underline-offset-4 hover:underline">
               Open the demo family
@@ -30,7 +36,7 @@ export default function HomePage() {
         </section>
         <aside className="md:col-span-5">
           <div className="border border-rule bg-card p-6 shadow-lift">
-            <p className="label-strip">Courtyard · not yet seeded</p>
+            <p className="label-strip">Courtyard · empty until a real recording</p>
             <p className="mt-4 font-display text-[28px] leading-8">
               The archive stays empty until a real recording exists.
             </p>
