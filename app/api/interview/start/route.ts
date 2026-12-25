@@ -27,7 +27,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ sessionId: id, lang, phase: "consent", ...spoken });
   } catch (e) {
     if (e instanceof SarvamError) {
-      return NextResponse.json({ error: "The interviewer could not speak just now.", status: e.status }, { status: e.status === 402 ? 402 : 502 });
+      return NextResponse.json(
+        { error: e.status === 402 ? "Sarvam credits are empty. The conversation did not start." : "The interviewer could not speak just now." },
+        { status: e.status === 402 ? 402 : 502 },
+      );
     }
     const message = e instanceof Error ? e.message : "Could not start";
     return NextResponse.json({ error: message }, { status: 500 });

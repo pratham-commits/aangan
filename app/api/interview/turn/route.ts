@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     if (!session || session.status === "ended") {
       return NextResponse.json({ error: "This conversation is no longer open." }, { status: 404 });
     }
-    const ext = audio.type.includes("mp4") ? "mp4" : "webm";
+    const ext = audio.type.includes("mp4") || audio.type.includes("m4a") ? "mp4" : audio.type.includes("wav") ? "wav" : "webm";
     const clipName = `${session.id}-${session.turns.length}.${ext}`;
     const path = audioPath(archive, clipName);
     await putBytes(path, Buffer.from(await audio.arrayBuffer()), audio.type || "audio/webm");
