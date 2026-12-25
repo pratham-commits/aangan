@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { archiveId, existingArchiveId } from "@/lib/archive/cookie";
 import { audioPath, listNotes, putBytes, saveNote } from "@/lib/archive/store";
 import { isLang, type Lang } from "@/lib/sarvam/languages";
 import { transcribe } from "@/lib/sarvam/stt";
@@ -13,8 +12,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET() {
-  const archive = await existingArchiveId();
-  const notes = archive ? await listNotes(archive) : [];
+  const notes = await listNotes();
   return NextResponse.json({ notes });
 }
 
@@ -31,13 +29,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Record a note, or type one." }, { status: 400 });
   }
   try {
-    const archive = await archiveId();
     const id = crypto.randomUUID();
     let originalText = typed;
     let originalClip = "";
     if (audio instanceof Blob && audio.size > 200) {
       const ext = audio.type.includes("mp4") ? "mp4" : "webm";
-      originalClip = audioPath(archive, `note-${id}.${ext}`);
+      originalClip = await audioPath(`note-${id}.${ext}`);
       await putBytes(originalClip, Buffer.from(await audio.arrayBuffer()), audio.type || "audio/webm");
       const stt = await transcribe(audio, {
         mode: fromLang === "en-IN" ? "transcribe" : "codemix",
@@ -53,7 +50,7 @@ export async function POST(req: Request) {
         speaker: VOICES[fromLang].ui,
         codec: "mp3",
       });
-      originalClip = audioPath(archive, `note-${id}.mp3`);
+      originalClip = await audioPath(`note-${id}.mp3`);
       await putBytes(originalClip, spoken, "audio/mpeg");
       originalText = typed;
     }
@@ -72,7 +69,7 @@ export async function POST(req: Request) {
         pace: 0.9,
         codec: "mp3",
       });
-      translatedClip = audioPath(archive, `note-${id}-translated.mp3`);
+      translatedClip = await audioPath(`note-${id}-translated.mp3`);
       await putBytes(translatedClip, mp3, "audio/mpeg");
     }
 
@@ -86,7 +83,7 @@ export async function POST(req: Request) {
       originalClip,
       translatedClip,
     };
-    await saveNote(archive, note);
+    await saveNote(note);
     return NextResponse.json({ note });
   } catch (e) {
     if (e instanceof SarvamError) {

@@ -10,7 +10,7 @@ The public URL is the Vercel deployment. This project does not use `aangan.app`.
 
 ## Status
 
-The Postgres schema is not applied. The database password did not authenticate, and it was not retried. Until those tables exist, recordings are kept in a private Supabase Storage bucket, written only with the server secret key. Each browser gets its own archive cookie. Nothing is shared across visitors.
+Migrations `0001`–`0007` are applied. Families, sessions, turns, stories, note threads, and notes are stored in Postgres. Audio bytes stay in the private `audio` storage bucket. The server uses the secret key and scopes every query to the household cookie for that browser. A household row is created only when a conversation or a note is saved. No stories, notes, or transcripts are inserted in advance.
 
 The demo family is not seeded. There are no consented family recordings yet, so `/demo` stays empty rather than showing invented transcripts.
 
@@ -65,11 +65,11 @@ npm test
 npm run build
 ```
 
-Schema files are ready in `supabase/migrations`. Apply them only with a database password that authenticates. Do not invent one.
+Schema files live in `supabase/migrations` and are already applied on the project. Do not invent a database password.
 
 ## What's next
 
-Apply the SQL schema when a database password authenticates. Family accounts, a shared courtyard, and the seeded demo still need that schema and a real consented recording.
+Family sign-in and a shared courtyard still need accounts. The demo stays empty until a real consented recording exists.
 
 ## Feedback
 

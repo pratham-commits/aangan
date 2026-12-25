@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { archiveId } from "@/lib/archive/cookie";
 import { audioPath, loadSession, putBytes, saveSession } from "@/lib/archive/store";
 import { AGAIN, CONSENT, declined, SEED } from "@/lib/interview/copy";
 import { speakInterview } from "@/lib/interview/speak";
@@ -20,14 +19,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A recording is required." }, { status: 400 });
   }
   try {
-    const archive = await archiveId();
-    const session = await loadSession(archive, sessionId);
+    const session = await loadSession(sessionId);
     if (!session || session.status === "ended") {
       return NextResponse.json({ error: "This conversation is no longer open." }, { status: 404 });
     }
     const ext = audio.type.includes("mp4") || audio.type.includes("m4a") ? "mp4" : audio.type.includes("wav") ? "wav" : "webm";
     const clipName = `${session.id}-${session.turns.length}.${ext}`;
-    const path = audioPath(archive, clipName);
+    const path = await audioPath(clipName);
     await putBytes(path, Buffer.from(await audio.arrayBuffer()), audio.type || "audio/webm");
 
     const stt = await transcribe(audio, {
@@ -45,7 +43,7 @@ export async function POST(req: Request) {
     if (!native) {
       const spoken = await speakInterview(AGAIN[session.lang], session.lang);
       session.turns.push({ role: "interviewer", kind: "again", text: AGAIN[session.lang] });
-      await saveSession(archive, session);
+      await saveSession(session);
       return NextResponse.json({ phase: session.status, transcript: "", ...spoken });
     }
 
@@ -60,7 +58,7 @@ export async function POST(req: Request) {
     if (session.status === "consent") {
       if (declined(native)) {
         session.status = "ended";
-        await saveSession(archive, session);
+        await saveSession(session);
         return NextResponse.json({
           phase: "ended",
           transcript: native,
@@ -71,7 +69,7 @@ export async function POST(req: Request) {
       session.status = "talking";
       const spoken = await speakInterview(SEED[session.lang], session.lang);
       session.turns.push({ role: "interviewer", kind: "question", text: SEED[session.lang] });
-      await saveSession(archive, session);
+      await saveSession(session);
       return NextResponse.json({ phase: "talking", transcript: native, ...spoken });
     }
 
@@ -96,7 +94,7 @@ export async function POST(req: Request) {
       .trim();
     const spoken = await speakInterview(question || SEED[session.lang], session.lang);
     session.turns.push({ role: "interviewer", kind: "question", text: spoken.text });
-    await saveSession(archive, session);
+    await saveSession(session);
     return NextResponse.json({ phase: "talking", transcript: native, consent: CONSENT[session.lang], ...spoken });
   } catch (e) {
     if (e instanceof SarvamError) {

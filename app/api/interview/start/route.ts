@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { archiveId } from "@/lib/archive/cookie";
+import { ensureHousehold } from "@/lib/archive/family";
 import { saveSession } from "@/lib/archive/store";
 import { CONSENT } from "@/lib/interview/copy";
 import { speakInterview } from "@/lib/interview/speak";
@@ -14,10 +14,10 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { lang?: string };
   const lang = body.lang && isLang(body.lang) ? body.lang : "gu-IN";
   try {
-    const archive = await archiveId();
+    await ensureHousehold();
     const id = crypto.randomUUID();
     const spoken = await speakInterview(CONSENT[lang], lang);
-    await saveSession(archive, {
+    await saveSession({
       id,
       lang,
       status: "consent",

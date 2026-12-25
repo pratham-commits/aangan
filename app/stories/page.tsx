@@ -20,7 +20,7 @@ export default function StoriesPage() {
     <div className="mx-auto max-w-[880px] px-6 py-8">
       <SiteHeader />
       <p className="label-strip mt-10">Stories</p>
-      <h1 className="mt-3 font-display text-[40px]">Recordings in this browser.</h1>
+      <h1 className="mt-3 font-display text-[40px]">Recordings for this household.</h1>
       {stories === null ? <p className="mt-6 text-ink-2">Looking for recordings.</p> : null}
       {stories && stories.length === 0 ? (
         <div className="mt-8">

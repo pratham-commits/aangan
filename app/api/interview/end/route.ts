@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { archiveId } from "@/lib/archive/cookie";
 import { loadSession, saveSession, saveStory } from "@/lib/archive/store";
 import type { StoryLine } from "@/lib/archive/types";
 import { GOODBYE } from "@/lib/interview/copy";
@@ -15,8 +14,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { sessionId?: string };
   if (!body.sessionId) return NextResponse.json({ error: "Missing conversation." }, { status: 400 });
   try {
-    const archive = await archiveId();
-    const session = await loadSession(archive, body.sessionId);
+    const session = await loadSession(body.sessionId);
     if (!session) return NextResponse.json({ error: "This conversation was not found." }, { status: 404 });
 
     const answers = session.turns.filter((t) => t.role === "elder" && t.kind === "answer" && t.clip && t.text.trim());
@@ -39,7 +37,7 @@ export async function POST(req: Request) {
       }
       storyId = crypto.randomUUID();
       const title = lines[0].en.split(/\s+/).slice(0, 7).join(" ") || "A recorded conversation";
-      await saveStory(archive, {
+      await saveStory({
         id: storyId,
         sessionId: session.id,
         lang: session.lang,
@@ -51,7 +49,7 @@ export async function POST(req: Request) {
 
     session.status = "ended";
     session.turns.push({ role: "interviewer", kind: "goodbye", text: GOODBYE[session.lang] });
-    await saveSession(archive, session);
+    await saveSession(session);
     const spoken = await speakInterview(GOODBYE[session.lang], session.lang);
     return NextResponse.json({
       phase: "ended",

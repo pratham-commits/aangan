@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { existingArchiveId } from "@/lib/archive/cookie";
 import { getBytes, ownedPath } from "@/lib/archive/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const archive = await existingArchiveId();
   const path = new URL(req.url).searchParams.get("path") ?? "";
-  if (!archive || !ownedPath(archive, path)) {
+  if (!(await ownedPath(path))) {
     return NextResponse.json({ error: "Recording not found." }, { status: 404 });
   }
   const file = await getBytes(path);
