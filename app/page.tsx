@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const user = await currentUser();
   const familyId = user ? await familyIdForUser(user.id) : null;
-  const startHref = familyId ? `/f/${familyId}` : user ? "/new" : "/login";
+  const startHref = familyId ? `/f/${familyId}` : user ? "/new" : "/interview";
   return (
     <div className="mx-auto max-w-[1200px] px-6 py-8 md:px-8">
       <SiteHeader />
@@ -27,7 +27,7 @@ export default async function HomePage() {
               href={startHref}
               className="inline-flex h-12 items-center bg-sindoor px-5 text-[15px] font-medium text-[#fff8f0]"
             >
-              {familyId ? "Open the courtyard" : "Start your family's Aangan"}
+              {familyId ? "Open the courtyard" : "Start a conversation"}
             </Link>
             <Link href="/demo" className="text-indigo underline-offset-4 hover:underline">
               Open the demo family

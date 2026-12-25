@@ -41,7 +41,7 @@ export default function LoginPage() {
       <p className="label-strip">Sign in</p>
       <h1 className="mt-4 font-display text-[40px]">A link, not a password.</h1>
       <p className="mt-4 text-ink-2">
-        Use the email your family will share. After the link, you can open the courtyard of real recordings. If the email opens localhost, add this site to the Supabase redirect list.
+        The interview does not need an account. Email sign-in on this site cannot finish until the sign-in redirect includes this address.
       </p>
       <form onSubmit={onSubmit} className="mt-10">
         <label className="label-strip" htmlFor="email">
