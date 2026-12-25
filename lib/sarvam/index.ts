@@ -1,0 +1,13 @@
+export { sarvamFetch, sarvamJSON, sarvamKeyPresent } from "./client";
+export { SarvamError } from "./errors";
+export { LANGS, htmlLang, isLang, type Lang } from "./languages";
+export { VOICES } from "./voices";
+export { transcribe, transcribeBoth, type SttResult, type SttMode } from "./stt";
+export { startSessionBatch, getBatchStatus, downloadBatchOutputs } from "./stt-batch";
+export { speak, speakStream, chunkText } from "./tts";
+export { chat, chatJSON, chatStream, type Msg } from "./chat";
+export { decide, yes, top } from "./decide";
+export { translate } from "./translate";
+export { transliterate, detectLanguage } from "./transliterate";
+export { startParse, startExtract, docStatus, docResults, docDownloadUrl } from "./docai";
+export { embedSegments, embedQuery } from "./embed";
