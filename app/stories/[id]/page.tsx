@@ -11,7 +11,7 @@ export default function StoryPage() {
   const params = useParams<{ id: string }>();
   const [story, setStory] = useState<StoryRecord | null | undefined>(undefined);
   const [line, setLine] = useState(0);
-  const [mode, setMode] = useState<"native" | "english">("native");
+  const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const audio = useRef<HTMLAudioElement | null>(null);
 
@@ -36,19 +36,20 @@ export default function StoryPage() {
 
   if (story === undefined) {
     return (
-      <div className="mx-auto max-w-[880px] px-6 py-8">
+      <div className="mx-auto max-w-[880px] px-5 py-6 md:px-8">
         <SiteHeader />
-        <p className="mt-10 text-ink-2">Opening the recording.</p>
+        <div className="mt-10 h-16 animate-pulse bg-wash-deep" />
       </div>
     );
   }
   if (!story) {
     return (
-      <div className="mx-auto max-w-[880px] px-6 py-8">
+      <div className="mx-auto max-w-[880px] px-5 py-6 md:px-8">
         <SiteHeader />
-        <h1 className="mt-10 font-display text-[40px]">Nobody has told this story yet.</h1>
+        <p className="empty-line mt-10">Nobody has told this story yet.</p>
+        <p className="mt-4 text-ink-2">A story appears here only after a real recording.</p>
         <p className="mt-6">
-          <Link href="/stories" className="text-indigo underline-offset-4 hover:underline">
+          <Link href="/stories" className="inline-flex min-h-12 items-center text-ink">
             Back to stories
           </Link>
         </p>
@@ -57,22 +58,24 @@ export default function StoryPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[880px] px-6 py-8">
+    <div className="mx-auto max-w-[880px] px-5 py-6 md:px-8">
       <SiteHeader />
-      <p className="label-strip mt-10">
-        Story · told in the speaker&apos;s own voice · {new Date(story.recordedAt).toLocaleDateString("en-IN")}
+      <p className="meta mt-10">
+        Told in the speaker&apos;s own voice · {new Date(story.recordedAt).toLocaleDateString("en-IN")}
       </p>
-      <h1 className="mt-3 font-display text-[40px] leading-tight">{story.title}</h1>
-      <p className="mt-4 text-ink-2">The voice on this page is the recording. It is not a clone.</p>
+      <h1 className="mt-3 font-display text-[32px] leading-[38px] md:text-[40px] md:leading-[46px]">{story.title}</h1>
 
-      <div className="mt-8 border border-rule bg-card p-5">
+      <div className={`mt-8 px-5 py-6 ${playing ? "bg-listen" : "bg-raised"}`}>
         <audio
           ref={audio}
           className="w-full"
           controls
           src={current ? `/api/audio?path=${encodeURIComponent(current.clip)}` : undefined}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onEnded={() => {
+            setPlaying(false);
             if (line < story.lines.length - 1) {
               setLine((n) => n + 1);
               setTime(0);
@@ -80,51 +83,44 @@ export default function StoryPage() {
             }
           }}
         />
-        <div className="mt-4 flex gap-3 text-sm">
-          <button type="button" className={mode === "native" ? "underline" : "text-ink-2"} onClick={() => setMode("native")}>
-            Native
-          </button>
-          <button type="button" className={mode === "english" ? "underline" : "text-ink-2"} onClick={() => setMode("english")}>
-            English
-          </button>
-        </div>
         {current ? (
           <div className="mt-6">
-            {mode === "native" ? (
-              <p lang={htmlLang(story.lang)} className="text-[26px] leading-relaxed">
-                {current.words.length
-                  ? current.words.map((w, i) => (
-                      <span
-                        key={`${w.t}-${i}`}
-                        className={i === activeWord ? "text-ink underline decoration-sindoor decoration-2 underline-offset-4" : i < activeWord ? "text-ink-2" : "text-ink-3"}
-                      >
-                        {w.t}{" "}
-                      </span>
-                    ))
-                  : current.native}
-              </p>
-            ) : (
-              <p className="text-[26px] leading-relaxed">{current.native}</p>
-            )}
-            <p className="mt-3 text-[18px] text-ink-2">{current.en}</p>
+            <p lang={htmlLang(story.lang)} className="text-[26px] leading-[1.7]">
+              {current.words.length
+                ? current.words.map((w, i) => (
+                    <span
+                      key={`${w.t}-${i}`}
+                      className={
+                        i === activeWord
+                          ? "text-ink underline decoration-peacock decoration-2 underline-offset-4"
+                          : i < activeWord
+                            ? "text-ink-2"
+                            : "text-ink-3"
+                      }
+                    >
+                      {w.t}{" "}
+                    </span>
+                  ))
+                : current.native}
+            </p>
+            <p className="mt-3 text-ink-2">{current.en}</p>
           </div>
         ) : null}
       </div>
 
-      <ol className="mt-8 space-y-3">
+      <ol className="mt-8">
         {story.lines.map((item, i) => (
-          <li key={item.clip}>
+          <li key={item.clip} className="border-t border-rule">
             <button
               type="button"
-              className="w-full border-b border-rule py-3 text-left"
+              className="w-full py-3 text-left"
               onClick={() => {
                 setLine(i);
                 setTime(0);
               }}
             >
-              <span className="text-ink-3">{i + 1}. </span>
-              {item.native}
-              <span className="mt-1 block text-sm text-ink-2">{item.en}</span>
+              <span lang={htmlLang(story.lang)}>{item.native}</span>
+              <span className="mt-1 block text-[15px] leading-[22px] text-ink-2">{item.en}</span>
             </button>
           </li>
         ))}

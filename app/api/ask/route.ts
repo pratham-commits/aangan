@@ -13,16 +13,16 @@ export async function POST(req: Request) {
   if (!stories.length) {
     return NextResponse.json({
       status: "empty",
-      message: "Nobody has told this story yet.",
-      detail: "The archive is empty until a real recording exists. Aangan does not invent an answer.",
+      message: "Nobody in the family has talked about this yet.",
+      detail: "A story appears only after a real recording.",
     });
   }
   const hits = matchStories(stories, q);
   if (!hits.length) {
     return NextResponse.json({
       status: "empty",
-      message: "Nobody has told this story yet.",
-      detail: "No recorded line matches that question. Aangan does not invent an answer.",
+      message: "Nobody in the family has talked about this yet.",
+      detail: "A story appears only after a real recording.",
     });
   }
   return NextResponse.json({

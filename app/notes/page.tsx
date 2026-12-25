@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { SiteHeader } from "@/components/SiteHeader";
 import type { NoteRecord } from "@/lib/archive/types";
 import { LANGS, type Lang } from "@/lib/sarvam/languages";
 
 export default function NotesPage() {
-  const [notes, setNotes] = useState<NoteRecord[]>([]);
+  const [notes, setNotes] = useState<NoteRecord[] | null>(null);
   const [fromLang, setFromLang] = useState<Lang>("en-IN");
   const [toLang, setToLang] = useState<Lang>("gu-IN");
   const [text, setText] = useState("");
@@ -23,7 +24,7 @@ export default function NotesPage() {
   }
 
   useEffect(() => {
-    refresh().catch(() => undefined);
+    refresh().catch(() => setNotes([]));
   }, []);
 
   async function send(audio?: Blob) {
@@ -38,7 +39,7 @@ export default function NotesPage() {
     const data = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setError(data.error || "The note was not sent.");
+      setError(data.status === 402 || res.status === 402 ? "Aangan cannot speak just now." : data.error || "The note was not sent.");
       return;
     }
     setText("");
@@ -71,26 +72,25 @@ export default function NotesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[880px] px-6 py-8">
+    <div className="mx-auto max-w-[880px] px-5 py-6 md:px-8">
       <SiteHeader />
-      <p className="label-strip mt-10">Voice notes</p>
-      <h1 className="mt-3 font-display text-[40px]">Say it in your language.</h1>
+      <h1 className="mt-10 font-display text-[32px] leading-[38px] md:text-[40px] md:leading-[46px]">Notes</h1>
       <p className="mt-4 max-w-[60ch] text-ink-2">
-        The listener hears a translation read by Aangan&apos;s labelled voice, and can still play the real recording.
+        The listener can hear the real recording. A translation is read by Aangan.
       </p>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="label-strip">You speak</span>
-          <select className="mt-2 h-12 w-full border-b border-rule-2 bg-transparent" value={fromLang} onChange={(e) => setFromLang(e.target.value as Lang)}>
+          <span className="text-[15px] leading-[22px] text-ink-2">You speak</span>
+          <select className="mt-2 h-12 w-full border-b border-rule bg-transparent" value={fromLang} onChange={(e) => setFromLang(e.target.value as Lang)}>
             {(Object.keys(LANGS) as Lang[]).map((code) => (
               <option key={code} value={code}>{LANGS[code].english}</option>
             ))}
           </select>
         </label>
         <label className="block">
-          <span className="label-strip">They hear</span>
-          <select className="mt-2 h-12 w-full border-b border-rule-2 bg-transparent" value={toLang} onChange={(e) => setToLang(e.target.value as Lang)}>
+          <span className="text-[15px] leading-[22px] text-ink-2">They hear</span>
+          <select className="mt-2 h-12 w-full border-b border-rule bg-transparent" value={toLang} onChange={(e) => setToLang(e.target.value as Lang)}>
             {(Object.keys(LANGS) as Lang[]).map((code) => (
               <option key={code} value={code}>{LANGS[code].english}</option>
             ))}
@@ -98,8 +98,13 @@ export default function NotesPage() {
         </label>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button type="button" onClick={() => toggleRecord().catch(() => setError("The microphone could not start."))} className="h-12 bg-sindoor px-5 text-[#fff8f0]">
+      <div className="mt-6">
+        <button
+          id="record-note"
+          type="button"
+          onClick={() => toggleRecord().catch(() => setError("The microphone could not start."))}
+          className="inline-flex h-12 items-center bg-ink px-5 text-[15px] text-foam"
+        >
           {recording ? "Stop and send" : "Record a note"}
         </button>
       </div>
@@ -108,36 +113,43 @@ export default function NotesPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Or type a note"
-          className="h-12 w-full border-b border-rule-2 bg-transparent"
+          className="h-12 w-full border-b border-rule bg-transparent"
         />
-        <button type="button" disabled={busy || !text.trim()} onClick={() => send()} className="mt-4 h-12 border border-ink px-5 disabled:opacity-40">
+        <button type="button" disabled={busy || !text.trim()} onClick={() => send()} className="mt-4 inline-flex h-12 items-center border border-ink px-5 disabled:opacity-40">
           Send typed note
         </button>
       </div>
       {busy ? <p className="mt-4 text-ink-2">Translating the note.</p> : null}
-      {error ? <p className="mt-4 text-sindoor-ink">{error}</p> : null}
+      {error ? <p className="mt-4 text-ink">{error}</p> : null}
 
-      <ol className="mt-12 space-y-4 border-l border-rule pl-6">
-        {notes.length === 0 ? (
-          <li className="text-ink-2">No voice notes yet. The first one has to be a real recording or a typed message.</li>
-        ) : null}
-        {notes.map((note) => (
-          <li key={note.id} className="border border-rule bg-card p-5">
-            <p className="label-strip">
+      {notes === null ? <div className="mt-10 h-16 animate-pulse bg-wash-deep" /> : null}
+      {notes && notes.length === 0 ? (
+        <EmptyState
+          line="No voice note yet. The first one has to be a real recording."
+          sentence="A note appears here only after a real recording."
+          actionHref="#record-note"
+          actionLabel="Record a note"
+        />
+      ) : null}
+      <ol className="mt-10 border-l border-rule pl-6">
+        {notes?.map((note) => (
+          <li key={note.id} className="relative pb-8">
+            <span className="absolute -left-[29px] top-2 h-2 w-2 rounded-full bg-brass" aria-hidden="true" />
+            <p className="meta">
               {LANGS[note.fromLang].english} to {LANGS[note.toLang].english}
             </p>
-            <p className="mt-3 font-display text-[24px]">{note.translatedText}</p>
+            <p className="mt-2 text-[22px] leading-[1.7]">{note.translatedText}</p>
             {note.translatedClip ? (
               <div className="mt-3">
-                <p className="text-sm text-ink-2">Translation, read by Aangan&apos;s voice.</p>
+                <p className="text-[15px] leading-[22px] text-ink-2">Read by Aangan.</p>
                 <audio className="mt-2 w-full" controls src={`/api/audio?path=${encodeURIComponent(note.translatedClip)}`} />
               </div>
             ) : null}
             <div className="mt-3">
-              <p className="text-sm text-ink-2">The real recording.</p>
+              <p className="text-[15px] leading-[22px] text-ink-2">The real recording.</p>
               <audio className="mt-2 w-full" controls src={`/api/audio?path=${encodeURIComponent(note.originalClip)}`} />
             </div>
-            <p className="mt-3 text-sm text-ink-2">{note.originalText}</p>
+            <p className="mt-3 text-ink-2">{note.originalText}</p>
           </li>
         ))}
       </ol>

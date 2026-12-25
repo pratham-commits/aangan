@@ -1,24 +1,17 @@
-import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
 import { SiteHeader } from "@/components/SiteHeader";
 
 export default function DemoPage() {
   return (
-    <div className="mx-auto max-w-[720px] px-6 py-8">
+    <div className="mx-auto max-w-[720px] px-5 py-6 md:px-8">
       <SiteHeader />
-      <p className="label-strip mt-10">Demo family — shared with permission</p>
-      <h1 className="mt-4 font-display text-[40px] leading-tight">
-        Nobody has told this story yet.
-      </h1>
-      <p className="mt-6 max-w-[60ch] text-[20px] leading-[30px] text-ink-2">
-        The demo family is not seeded. Aangan does not invent recordings or
-        transcripts. When a consented family recording exists, it will appear
-        here in the teller&apos;s own voice.
-      </p>
-      <p className="mt-8">
-        <Link href="/" className="text-indigo underline-offset-4 hover:underline">
-          Back to Aangan
-        </Link>
-      </p>
+      <h1 className="mt-10 font-display text-[32px] leading-[38px] md:text-[40px] md:leading-[46px]">Demo family</h1>
+      <EmptyState
+        line="Nobody has told this story yet."
+        sentence="A story appears here only after a real recording."
+        actionHref="/"
+        actionLabel="Back to Aangan"
+      />
     </div>
   );
 }

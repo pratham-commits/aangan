@@ -48,8 +48,7 @@ export default function AuthCallbackPage() {
 
   return (
     <div className="mx-auto max-w-[480px] px-6 py-16">
-      <p className="label-strip">Sign in</p>
-      <h1 className="mt-4 font-display text-[40px]">{status}</h1>
+      <h1 className="font-display text-[32px] leading-[38px]">{status}</h1>
     </div>
   );
 }

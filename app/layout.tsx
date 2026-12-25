@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import {
-  Fraunces,
-  IBM_Plex_Mono,
-  Instrument_Sans,
+  Newsreader,
   Noto_Serif_Bengali,
   Noto_Serif_Devanagari,
   Noto_Serif_Gujarati,
@@ -12,27 +10,23 @@ import {
   Noto_Serif_Oriya,
   Noto_Serif_Tamil,
   Noto_Serif_Telugu,
+  Source_Sans_3,
 } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  axes: ["SOFT", "WONK", "opsz"],
+  weight: "variable",
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
+  axes: ["opsz"],
 });
 
-const instrument = Instrument_Sans({
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-instrument",
-  display: "swap",
-});
-
-const plex = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-plex-mono",
+  weight: ["400", "500"],
+  variable: "--font-source-sans",
   display: "swap",
 });
 
@@ -102,8 +96,7 @@ const mlym = Noto_Serif_Malayalam({
 
 export const metadata: Metadata = {
   title: "Aangan — keep your grandparents' stories, in their own voice",
-  description:
-    "Talk to your grandparents in any language today, and keep their stories forever.",
+  description: "Talk to your grandparents in any language today, and keep their stories in their real voice.",
 };
 
 export default function RootLayout({
@@ -114,7 +107,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${fraunces.variable} ${instrument.variable} ${plex.variable} ${deva.variable} ${gujr.variable} ${beng.variable} ${guru.variable} ${orya.variable} ${taml.variable} ${telu.variable} ${knda.variable} ${mlym.variable} paper-grain min-h-screen`}
+        className={`${newsreader.variable} ${sourceSans.variable} ${deva.variable} ${gujr.variable} ${beng.variable} ${guru.variable} ${orya.variable} ${taml.variable} ${telu.variable} ${knda.variable} ${mlym.variable} wash-grain min-h-screen bg-wash text-ink`}
       >
         {children}
       </body>

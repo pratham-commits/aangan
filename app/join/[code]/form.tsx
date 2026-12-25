@@ -27,7 +27,7 @@ export function JoinForm({ code, alreadyIn }: { code: string; alreadyIn?: string
   if (alreadyIn) {
     return (
       <p className="mt-8">
-        <Link href={`/f/${alreadyIn}`} className="text-indigo underline-offset-4 hover:underline">
+        <Link href={`/f/${alreadyIn}`} className="inline-flex min-h-12 items-center text-ink">
           Open your courtyard
         </Link>
       </p>
@@ -40,11 +40,11 @@ export function JoinForm({ code, alreadyIn }: { code: string; alreadyIn?: string
         type="button"
         disabled={busy}
         onClick={() => join().catch(() => setError("Could not join this family."))}
-        className="inline-flex h-12 items-center bg-sindoor px-5 text-[15px] font-medium text-[#fff8f0] disabled:opacity-40"
+        className="inline-flex h-12 items-center bg-ink px-5 text-[15px] text-foam disabled:opacity-40"
       >
         Join this family
       </button>
-      {error ? <p className="mt-4 text-sindoor-ink">{error}</p> : null}
+      {error ? <p className="mt-4 text-ink">{error}</p> : null}
     </div>
   );
 }

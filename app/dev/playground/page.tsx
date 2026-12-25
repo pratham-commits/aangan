@@ -67,7 +67,7 @@ export default function PlaygroundPage() {
   if (ready === false) {
     return (
       <div className="mx-auto max-w-[720px] px-6 py-16">
-        <h1 className="font-display text-[36px]">Playground is closed.</h1>
+        <h1 className="font-display text-[32px] leading-[38px]">Playground is closed.</h1>
         <p className="mt-4 text-ink-2">Set DEV_PLAYGROUND=1 to open it.</p>
       </div>
     );
@@ -75,8 +75,7 @@ export default function PlaygroundPage() {
 
   return (
     <div className="mx-auto max-w-[880px] px-6 py-12">
-      <p className="label-strip">Dev · Sarvam playground</p>
-      <h1 className="mt-3 font-display text-[40px]">One real call per product.</h1>
+      <h1 className="font-display text-[32px] leading-[38px] md:text-[40px] md:leading-[46px]">One real call per product.</h1>
       <p className="mt-4 max-w-[60ch] text-ink-2">
         Each button spends credits. Speech checks use a short labelled Aangan
         voice clip, not a family recording. Stop if a call returns 402.
@@ -92,7 +91,7 @@ export default function PlaygroundPage() {
               type="button"
               disabled={!keyPresent || busy !== null}
               onClick={() => run(id)}
-              className="h-10 border border-ink px-4 text-sm disabled:opacity-40"
+              className="h-12 border border-ink px-4 text-[15px] disabled:opacity-40"
             >
               {busy === id ? "Calling" : "Call"}
             </button>
@@ -105,10 +104,10 @@ export default function PlaygroundPage() {
         </audio>
       ) : null}
       {output ? (
-        <pre className="mt-6 overflow-auto border border-rule bg-card p-4 text-sm">{output}</pre>
+        <pre className="mt-6 overflow-auto border border-rule bg-raised p-4 text-sm">{output}</pre>
       ) : null}
       <p className="mt-8">
-        <Link href="/" className="text-indigo underline-offset-4 hover:underline">
+        <Link href="/" className="inline-flex min-h-12 items-center text-ink">
           Back to Aangan
         </Link>
       </p>

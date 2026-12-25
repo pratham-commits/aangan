@@ -1,27 +1,41 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { SiteHeader } from "@/components/SiteHeader";
-import { LANGS, htmlLang, type Lang } from "@/lib/sarvam/languages";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { TalkOrb } from "@/components/TalkOrb";
+import { ELDER } from "@/lib/interview/elder";
+import { htmlLang, type Lang } from "@/lib/sarvam/languages";
 
 type Phase = "idle" | "speaking" | "listening" | "thinking" | "ended";
 
+const LANG: Lang = "gu-IN";
+
 export default function InterviewPage() {
-  const [lang, setLang] = useState<Lang>("gu-IN");
+  const copy = ELDER[LANG];
+  const langAttr = htmlLang(LANG);
   const [phase, setPhase] = useState<Phase>("idle");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
-  const [heard, setHeard] = useState("");
+  const [revealed, setRevealed] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [storyId, setStoryId] = useState<string | null>(null);
-  const [replay, setReplay] = useState<{ audioBase64: string; mime: string } | null>(null);
+  const [spokenOnce, setSpokenOnce] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [voice, setVoice] = useState<HTMLAudioElement | null>(null);
+  const lastClip = useRef<{ audioBase64: string; mime: string } | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const stream = useRef<MediaStream | null>(null);
+  const [mic, setMic] = useState<MediaStream | null>(null);
+
+  const words = useMemo(() => question.split(/\s+/).filter(Boolean), [question]);
 
   useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
     return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
       stream.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -32,67 +46,83 @@ export default function InterviewPage() {
       audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
     });
     stream.current = media;
+    setMic(media);
     return media;
   }
 
-  async function playSpoken(audioBase64: string | null, mime: string) {
-    if (!audioBase64) return true;
+  async function playSpoken(text: string, audioBase64: string | null, mime: string) {
+    const parts = text.split(/\s+/).filter(Boolean);
+    setQuestion(text);
+    if (!audioBase64) {
+      setRevealed(parts.length);
+      return true;
+    }
+    lastClip.current = { audioBase64, mime };
     const el = new Audio(`data:${mime};base64,${audioBase64}`);
+    setVoice(el);
     setPhase("speaking");
+    setRevealed(0);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = () => {
+      if (!el.duration || Number.isNaN(el.duration)) return;
+      const count = Math.max(1, Math.ceil((el.currentTime / el.duration) * Math.max(parts.length, 1)));
+      setRevealed(reduce ? parts.length : count);
+    };
+    el.ontimeupdate = tick;
     try {
       await el.play();
     } catch {
-      setReplay({ audioBase64, mime });
+      setVoice(null);
+      setRevealed(parts.length);
       return false;
     }
     await new Promise<void>((resolve) => {
       el.onended = () => resolve();
       el.onerror = () => resolve();
     });
-    setReplay(null);
+    setRevealed(parts.length || 1);
+    setSpokenOnce(true);
+    setVoice(null);
     return true;
   }
 
   async function readJson(res: Response) {
-    return res.json().catch(() => ({ error: "The interviewer could not answer just now." }));
+    return res.json().catch(() => ({ error: copy.stopped }));
   }
 
-  function stopOnCredits(status: number, message: string) {
+  function stopOnCredits(status: number) {
     if (status === 402) {
-      setError("Sarvam credits are empty. The conversation stopped.");
+      setError(copy.stopped);
       setPhase("ended");
       return true;
     }
-    setError(message);
+    setError(copy.stopped);
     return false;
   }
 
   async function start() {
     setError(null);
-    setHeard("");
-    setStoryId(null);
-    setReplay(null);
+    setSpokenOnce(false);
     try {
       await ensureMic();
     } catch {
-      setError("The microphone could not start. Allow the microphone and try again.");
+      setError(copy.mic);
       return;
     }
     setPhase("thinking");
     const res = await fetch("/api/interview/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lang }),
+      body: JSON.stringify({ lang: LANG }),
     });
     const data = await readJson(res);
     if (!res.ok) {
-      stopOnCredits(res.status, data.error || "Could not start.");
+      stopOnCredits(res.status);
       if (res.status !== 402) setPhase("idle");
       return;
     }
     setSessionId(data.sessionId);
-    setQuestion(data.text);
-    const heardIt = await playSpoken(data.audioBase64, data.mime);
+    const heardIt = await playSpoken(data.text, data.audioBase64, data.mime);
     if (heardIt) await listen();
   }
 
@@ -122,7 +152,7 @@ export default function InterviewPage() {
       rec.stop();
     });
     if (blob.size < 200) {
-      setError("That recording was too short. Speak, then tap again.");
+      setError(copy.short);
       await listen();
       return;
     }
@@ -132,26 +162,24 @@ export default function InterviewPage() {
     const res = await fetch("/api/interview/turn", { method: "POST", body: form });
     const data = await readJson(res);
     if (!res.ok) {
-      if (stopOnCredits(res.status, data.error || "That answer did not go through.")) return;
-      await listen().catch(() => setError("The microphone could not start."));
+      if (stopOnCredits(res.status)) return;
+      await listen().catch(() => setError(copy.mic));
       return;
     }
-    setHeard(data.transcript || "");
     if (data.phase === "ended") {
       setQuestion(data.text);
+      setRevealed(String(data.text || "").split(/\s+/).filter(Boolean).length);
       setPhase("ended");
       return;
     }
-    setQuestion(data.text);
-    const heardIt = await playSpoken(data.audioBase64, data.mime);
+    const heardIt = await playSpoken(data.text, data.audioBase64, data.mime);
     if (heardIt) await listen();
   }
 
   async function hearAgain() {
-    if (!replay) return;
-    const clip = replay;
-    setReplay(null);
-    const heardIt = await playSpoken(clip.audioBase64, clip.mime);
+    const clip = lastClip.current;
+    if (!clip) return;
+    const heardIt = await playSpoken(question, clip.audioBase64, clip.mime);
     if (heardIt && phase !== "ended") await listen();
   }
 
@@ -166,98 +194,96 @@ export default function InterviewPage() {
     });
     const data = await readJson(res);
     if (!res.ok) {
-      stopOnCredits(res.status, data.error || "Could not finish.");
+      stopOnCredits(res.status);
       if (res.status !== 402) setPhase("listening");
       return;
     }
-    setQuestion(data.text);
-    setStoryId(data.storyId);
-    await playSpoken(data.audioBase64, data.mime);
+    await playSpoken(data.text, data.audioBase64, data.mime);
     setPhase("ended");
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    setMic(null);
   }
 
-  return (
-    <div className="mx-auto max-w-[880px] px-6 py-8">
-      <SiteHeader />
-      <p className="label-strip mt-10">Elder interview</p>
-      <h1 className="mt-3 font-display text-[40px] leading-tight">Talk, and keep your own voice.</h1>
-      <p className="mt-4 max-w-[60ch] text-ink-2">
-        The interviewer speaks in a labelled voice. Your answers stay in your real voice.
-        Nothing is invented, and nothing is recorded until you start.
-      </p>
+  function onOrb() {
+    if (phase === "idle") {
+      start().catch(() => setError(copy.mic));
+      return;
+    }
+    if (phase === "listening") {
+      sendAnswer().catch(() => setError(copy.stopped));
+    }
+  }
 
-      {phase === "idle" ? (
-        <div className="mt-8">
-          <label className="label-strip" htmlFor="lang">
-            Language
-          </label>
-          <select
-            id="lang"
-            className="mt-2 block h-12 w-full border-b border-rule-2 bg-transparent"
-            value={lang}
-            onChange={(e) => setLang(e.target.value as Lang)}
-          >
-            {(Object.keys(LANGS) as Lang[]).map((code) => (
-              <option key={code} value={code}>
-                {LANGS[code].native} · {LANGS[code].english}
-              </option>
-            ))}
-          </select>
+  const stateLine =
+    phase === "idle"
+      ? copy.tap
+      : phase === "listening"
+        ? copy.listening
+        : phase === "speaking"
+          ? copy.speaking
+          : phase === "thinking"
+            ? copy.thinking
+            : copy.ended;
+
+  return (
+    <div className="relative mx-auto flex min-h-dvh max-w-[720px] flex-col px-5 pb-10 pt-6">
+      <div className="flex items-start justify-between">
+        <span className="h-14 w-14 rounded-full bg-wash-deep" aria-hidden="true" />
+        {sessionId && phase !== "ended" ? (
           <button
             type="button"
-            onClick={() => start().catch(() => setError("The microphone could not start."))}
-            className="mt-8 h-12 bg-sindoor px-5 text-[15px] font-medium text-[#fff8f0]"
+            lang={langAttr}
+            onClick={() => enough().catch(() => setError(copy.stopped))}
+            className="elder-action inline-flex min-h-16 min-w-16 items-center justify-end text-ink"
           >
-            Start the conversation
+            {copy.enough}
           </button>
-        </div>
-      ) : (
-        <div className="mt-10">
-          <p lang={htmlLang(lang)} className="font-display text-[32px] leading-snug">
-            {question || "The interviewer is getting ready."}
+        ) : (
+          <span className="min-h-16" />
+        )}
+      </div>
+
+      <p lang={langAttr} className="elder-question mt-[12vh] min-h-[8rem] text-center text-ink">
+        {words.slice(0, revealed || (phase === "speaking" ? 0 : words.length)).map((word, i) => (
+          <span key={`${word}-${i}`}>{word} </span>
+        ))}
+      </p>
+
+      <div className="mt-[6vh] flex flex-col items-center">
+        <TalkOrb
+          phase={phase}
+          stream={phase === "listening" ? mic : null}
+          voice={phase === "speaking" ? voice : null}
+          disabled={phase === "thinking" || phase === "speaking"}
+          label={stateLine}
+          onTap={onOrb}
+        />
+        <p lang={langAttr} className="elder-action mt-4 text-center text-ink">
+          {stateLine}
+        </p>
+        {offline ? (
+          <p lang={langAttr} className="mt-3 flex items-center gap-2 text-ink">
+            <span className="inline-block h-2 w-2 bg-ink" aria-hidden="true" />
+            {copy.offline}
           </p>
-          <p className="mt-4 text-sm text-ink-2">
-            {phase === "speaking" && "The interviewer is speaking."}
-            {phase === "listening" && "Listening. Speak, then tap when you have finished."}
-            {phase === "thinking" && "Sending your recording to the interviewer."}
-            {phase === "ended" && "This conversation is finished."}
+        ) : null}
+        {spokenOnce && phase !== "thinking" ? (
+          <button
+            type="button"
+            lang={langAttr}
+            onClick={() => hearAgain().catch(() => setError(copy.stopped))}
+            className="elder-action mt-6 inline-flex min-h-16 items-center bg-raised px-6 text-ink"
+          >
+            {copy.hear}
+          </button>
+        ) : null}
+        {error ? (
+          <p lang={langAttr} className="elder-action mt-4 text-center text-ink">
+            {error}
           </p>
-          {heard ? (
-            <p className="mt-4 border border-rule bg-card p-4 text-ink-2">Heard: {heard}</p>
-          ) : null}
-          <div className="mt-8 flex flex-wrap gap-3">
-            {replay ? (
-              <button type="button" onClick={() => hearAgain()} className="h-12 bg-sindoor px-5 text-[#fff8f0]">
-                Hear the interviewer
-              </button>
-            ) : null}
-            {phase === "listening" ? (
-              <button type="button" onClick={() => sendAnswer()} className="h-12 bg-sindoor px-5 text-[#fff8f0]">
-                I have finished speaking
-              </button>
-            ) : null}
-            {phase !== "ended" && phase !== "thinking" ? (
-              <button type="button" onClick={() => enough()} className="h-12 border border-ink px-5">
-                Enough for today
-              </button>
-            ) : null}
-          </div>
-          {phase === "ended" ? (
-            <p className="mt-6">
-              {storyId ? (
-                <Link href={`/stories/${storyId}`} className="text-indigo underline-offset-4 hover:underline">
-                  Open the recording
-                </Link>
-              ) : (
-                <span className="text-ink-2">No story was kept, because no answer after consent was recorded.</span>
-              )}
-            </p>
-          ) : null}
-        </div>
-      )}
-      {error ? <p className="mt-6 text-sindoor-ink">{error}</p> : null}
+        ) : null}
+      </div>
     </div>
   );
 }

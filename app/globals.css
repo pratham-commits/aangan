@@ -1,24 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f5efe4;
-  --color-paper-2: #ede4d3;
-  --color-paper-3: #e3d7c1;
-  --color-card: #fbf8f2;
-  --color-ink: #1f1a14;
-  --color-ink-2: #5c5246;
-  --color-ink-3: #8f8474;
-  --color-rule: #d8ccb8;
-  --color-rule-2: #c7b89f;
-  --color-sindoor: #c2411f;
-  --color-sindoor-ink: #8e2a12;
-  --color-haldi: #d9a21b;
-  --color-leaf: #3f5b3a;
-  --color-indigo: #2b3a55;
+  --color-wash: #e3e9e2;
+  --color-wash-deep: #d3dcd4;
+  --color-raised: #f3f6f1;
+  --color-listen: #d5e3db;
+  --color-ink: #12201b;
+  --color-ink-2: #2c4038;
+  --color-ink-3: #456056;
+  --color-rule: #b7c4bb;
+  --color-peacock: #084f48;
+  --color-peacock-press: #063c37;
+  --color-moss: #1a4634;
+  --color-brass: #6e4e28;
+  --color-foam: #f3f6f1;
 
-  --font-display: var(--font-fraunces);
-  --font-body: var(--font-instrument);
-  --font-mono: var(--font-plex-mono);
+  --font-display: var(--font-newsreader);
+  --font-body: var(--font-source-sans);
   --font-deva: var(--font-noto-serif-deva);
   --font-gujr: var(--font-noto-serif-gujr);
   --font-beng: var(--font-noto-serif-beng);
@@ -28,33 +26,21 @@
   --font-telu: var(--font-noto-serif-telu);
   --font-knda: var(--font-noto-serif-knda);
   --font-mlym: var(--font-noto-serif-mlym);
-
-  --radius-paper: 2px;
-  --radius-pill: 999px;
-
-  --shadow-photo: 0 1px 0 #d8ccb8, 0 10px 24px -14px rgba(31, 26, 20, 0.28);
-  --shadow-lift: 0 1px 0 #d8ccb8, 0 2px 6px -2px rgba(31, 26, 20, 0.12);
-
-  --ease-out-paper: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-in-out-ink: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-1: 120ms;
-  --dur-2: 220ms;
-  --dur-3: 420ms;
-  --dur-4: 1200ms;
 }
 
 html {
-  background: var(--color-paper);
+  background: var(--color-wash);
   color: var(--color-ink);
 }
 
 body {
   font-family: var(--font-body), "Noto Serif Gujarati", serif;
-  font-size: 16px;
-  line-height: 1.625;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-synthesis: none;
 }
 
 :lang(gu) {
@@ -95,32 +81,59 @@ body {
   line-height: 1.75;
 }
 
-.paper-grain::before {
+.wash-grain::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 100;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-.paper-grain::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 99;
-  background: radial-gradient(120% 90% at 50% 40%, transparent 60%, rgba(120, 95, 60, 0.08) 100%);
+  z-index: 40;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-haldi) 45%, transparent);
+  background: var(--color-listen);
+  color: var(--color-ink);
 }
 
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 3px;
-  border-radius: 2px;
+}
+
+.font-display {
+  font-family: var(--font-display), serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+.meta {
+  font-family: var(--font-body), sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+
+.empty-line {
+  font-family: var(--font-display), serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 40px;
+  color: var(--color-ink);
+}
+
+.elder-question {
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.elder-action {
+  font-size: clamp(1.5rem, 6vw, 1.875rem);
+  line-height: 1.45;
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,19 +143,4 @@ body {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
-}
-
-.font-display {
-  font-family: var(--font-display), serif;
-  font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 0;
-  font-feature-settings: "onum";
-}
-
-.label-strip {
-  font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-ink-2);
 }
