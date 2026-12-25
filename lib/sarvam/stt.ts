@@ -23,8 +23,18 @@ export async function transcribe(
     filename?: string;
   },
 ): Promise<SttResult> {
+  const filename = opts.filename ?? "clip.webm";
+  const cleanType = filename.endsWith(".mp4")
+    ? "audio/mp4"
+    : filename.endsWith(".wav")
+      ? "audio/wav"
+      : filename.endsWith(".mp3")
+        ? "audio/mpeg"
+        : "audio/webm";
+  // Browser MediaRecorder labels clips `audio/webm;codecs=opus`. Sarvam wants a plain audio type.
+  const file = new Blob([await audio.arrayBuffer()], { type: cleanType });
   const form = new FormData();
-  form.append("file", audio, opts.filename ?? "clip.webm");
+  form.append("file", file, filename);
   form.append("model", "saaras:v4");
   form.append("mode", opts.mode ?? "transcribe");
   if (opts.language && opts.language !== "unknown") form.append("language_code", opts.language);

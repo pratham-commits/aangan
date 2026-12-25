@@ -100,8 +100,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ phase: "talking", transcript: native, consent: CONSENT[session.lang], ...spoken });
   } catch (e) {
     if (e instanceof SarvamError) {
+      console.info("interview turn sarvam", e.status, e.path);
       return NextResponse.json(
-        { error: e.status === 402 ? "Sarvam credits are empty. The recording was not turned into a question." : "The interviewer could not answer just now." },
+        {
+          error: e.status === 402
+            ? "Sarvam credits are empty. The recording was not turned into a question."
+            : "The interviewer could not answer just now.",
+          status: e.status,
+        },
         { status: e.status === 402 ? 402 : 502 },
       );
     }
